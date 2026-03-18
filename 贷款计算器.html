@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TITAN PRO · 贷款计算器</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0C111D;
+      font-family: "Inter", system-ui, sans-serif;
+      color: #EDF2F7;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      padding: 20px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 主容器：左侧固定宽320，右侧固定宽1100，总宽1420，适应多数屏幕 */
+    .container {
+      max-width: 1440px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* ========== 左侧面板 ========== */
+    .sidebar {
+      background: #141B2B;
+      border: 1px solid #2A344A;
+      border-radius: 28px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.7);
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 28px;
+      background: linear-gradient(135deg, #ffffff, #A0B3D9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .title::before {
+      content: "⚡";
+      font-size: 26px;
+      color: #FBBF24;
+      -webkit-text-fill-color: initial;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #8F9EB5;
+      margin-bottom: 5px;
+      margin-top: 12px;
+    }
+    label:first-of-type { margin-top: 0; }
+
+    input, .dropdown-selected {
+      width: 100%;
+      background: #1E2740;
+      border: 1.5px solid #2E3A5C;
+      border-radius: 18px;
+      padding: 12px 16px;
+      color: white;
+      font-size: 15px;
+      font-weight: 500;
+      font-family: 'Inter', monospace;
+      outline: none;
+      transition: border 0.2s;
+      margin-bottom: 14px;
+    }
+
+    input:focus, .dropdown-selected:focus-visible {
+      border-color: #4F7DF3;
+      box-shadow: 0 0 0 3px rgba(79, 125, 243, 0.2);
+    }
+
+    .custom-dropdown {
+      position: relative;
+      width: 100%;
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+
+    .dropdown-selected {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0;
+      background: #1E2740 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="%2398A9C7" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>') no-repeat right 16px center;
+      background-size: 14px;
+      padding-right: 44px;
+    }
+
+    .dropdown-options {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      background: #1A2340;
+      border: 1.5px solid #364768;
+      border-radius: 20px;
+      box-shadow: 0 20px 30px -10px black;
+      z-index: 300;
+      display: none;
+    }
+    .dropdown-options.show { display: block; }
+
+    .dropdown-option {
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #E0E7F5;
+      border-bottom: 1px solid #253153;
+      transition: background 0.1s;
+    }
+    .dropdown-option:last-child { border-bottom: none; }
+    .dropdown-option:hover { background: #2C3B62; }
+    .dropdown-option.selected {
+      background: #2F4B9E;
+      color: white;
+      font-weight: 600;
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 36px;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 13px 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #2D3B5A;
+      color: white;
+      box-shadow: 0 8px 16px -6px rgba(0,0,0,0.6);
+    }
+
+    .calc {
+      background: linear-gradient(145deg, #2A4DD0, #1E3A9F);
+    }
+    .calc:hover { background: #3161E6; transform: scale(1.01); }
+
+    .export {
+      background: linear-gradient(145deg, #1E8B4C, #13613A);
+    }
+    .export:hover { background: #27A65c; }
+
+    .copy {
+      background: linear-gradient(145deg, #8B3CC7, #622B9A);
+    }
+    .copy:hover { background: #A34DE3; }
+
+    .small-btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .small-btn-group button {
+      margin-bottom: 0;
+      padding: 12px 8px;
+      font-size: 14px;
+    }
+
+    /* ========== 右侧主体：固定宽度 1100px，防止换行 ========== */
+    .main {
+      width: 1100px;
+      min-width: 1100px;
+      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* KPI 网格 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    /* 卡片通用样式 - 更紧凑但依然清晰 */
+    .card {
+      background: #141B2B;
+      border: 1px solid #2C3853;
+      border-radius: 24px;
+      padding: 22px 20px;
+      box-shadow: 0 16px 24px -12px #000000b3;
+      display: flex;
+      flex-direction: column;
+      min-height: 140px;  /* 适当高度 */
+    }
+
+    .kpi-title {
+      font-size: 14px;     /* 增大一点 */
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #8A9CC7;
+      margin-bottom: 18px;  /* 适中间距 */
+    }
+
+    .kpi-value {
+      font-size: 36px;     /* 从40px略微减小，避免过大留白 */
+      font-weight: 700;
+      line-height: 1.3;
+      color: #F0F4FF;
+      word-break: break-word;
+    }
+
+    /* 图表卡片 */
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .charts .card {
+      padding: 18px 18px 14px;
+      min-height: 240px;   /* 适当降低高度 */
+    }
+
+    canvas {
+      width: 100% !important;
+      height: auto !important;
+      max-height: 200px;    /* 降低图表高度，减少空白 */
+      background: transparent;
+      border-radius: 16px;
+      margin-top: 8px;
+    }
+
+    /* 表格卡片 */
+    .table-card {
+      padding: 22px 22px 26px;
+    }
+
+    .table-card h3 {
+      margin: 0 0 20px 6px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #CEDCFF;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;      /* 稍微缩小表格字体，保持紧凑 */
+      border-radius: 24px;
+      overflow: hidden;
+      min-width: 700px;     /* 适应新宽度 */
+    }
+
+    th {
+      background: #1E2742;
+      color: #B7C7F0;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 16px 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border-bottom: 1px solid #354568;
+    }
+
+    td {
+      padding: 14px 6px;
+      text-align: center;
+      background: #111827;
+      color: #EAF0FF;
+      font-weight: 500;
+      border-bottom: 1px solid #263152;
+    }
+
+    tbody tr:hover td {
+      background: #1F2947;
+    }
+
+    .modal-toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: #1A2645ee;
+      backdrop-filter: blur(16px);
+      border: 1px solid #52658f;
+      color: white;
+      padding: 14px 32px;
+      border-radius: 60px;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: 0 22px 40px -12px black;
+      z-index: 10000;
+      opacity: 0;
+      transition: 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .modal-toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+
+    /* 滚动条美化 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0E1627; }
+    ::-webkit-scrollbar-thumb { background: #2C3F66; border-radius: 20px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- 左侧面板 -->
+  <div class="sidebar">
+    <div class="title">TITAN 贷款计算器</div>
+    <label>💰 贷款金额 (元)</label>
+    <input id="principal" value="300000" type="number">
+
+    <label>📆 贷款月数</label>
+    <input id="months" value="12" type="number">
+
+    <label>📊 年利率 %</label>
+    <input id="rate" value="7.2" step="0.1" type="number">
+
+    <label>🔁 还款方式</label>
+    <div class="custom-dropdown" id="methodDropdown">
+      <div class="dropdown-selected" id="dropdownSelected">等额本金</div>
+      <div class="dropdown-options" id="dropdownOptions">
+        <div class="dropdown-option" data-value="bj">等额本金</div>
+        <div class="dropdown-option" data-value="bx">等额本息</div>
+        <div class="dropdown-option" data-value="interest">先息后本</div>
+      </div>
+    </div>
+
+    <button class="calc" onclick="calculate()">📈 计算</button>
+
+    <label>📸 导出范围</label>
+    <div class="custom-dropdown" id="exportTypeDropdown">
+      <div class="dropdown-selected" id="exportTypeSelected">完整视图</div>
+      <div class="dropdown-options" id="exportTypeOptions">
+        <div class="dropdown-option" data-value="full">完整视图</div>
+        <div class="dropdown-option" data-value="data">数据视图</div>
+        <div class="dropdown-option" data-value="table">还款计划表</div>
+      </div>
+    </div>
+
+    <div class="small-btn-group">
+      <button class="export" onclick="exportImage()">📸 导出PNG</button>
+      <button class="copy" onclick="copyImage()">📋 复制</button>
+    </div>
+  </div>
+
+  <!-- 右侧主体：固定宽度 1100px -->
+  <div class="main" id="capture-full">
+    <div id="capture-data">
+      <div class="kpi-grid">
+        <div class="card"><span class="kpi-title">月供</span><div class="kpi-value" id="monthly">0</div></div>
+        <div class="card"><span class="kpi-title">总利息</span><div class="kpi-value" id="interest">0</div></div>
+        <div class="card"><span class="kpi-title">总还款</span><div class="kpi-value" id="total">0</div></div>
+        <div class="card"><span class="kpi-title">年利息</span><div class="kpi-value" id="yearInterest">0</div></div>
+      </div>
+      <div class="charts">
+        <div class="card"><canvas id="interestChart"></canvas></div>
+        <div class="card"><canvas id="rateChart"></canvas></div>
+        <div class="card"><canvas id="trendChart"></canvas></div>
+        <div class="card"><canvas id="structureChart"></canvas></div>
+      </div>
+    </div>
+    <div id="capture-table" class="card table-card">
+      <h3>📋 还款计划表</h3>
+      <table>
+        <thead><tr><th>期数</th><th>月供</th><th>本金</th><th>利息</th><th>剩余本金</th></tr></thead>
+        <tbody id="schedule"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<div id="toastMessage" class="modal-toast">✨ 超清图片已复制</div>
+
+<script>
+(function() {
+  const principalEl = document.getElementById('principal');
+  const monthsEl = document.getElementById('months');
+  const rateEl = document.getElementById('rate');
+  const monthlyEl = document.getElementById('monthly');
+  const interestEl = document.getElementById('interest');
+  const totalEl = document.getElementById('total');
+  const yearInterestEl = document.getElementById('yearInterest');
+  const scheduleTbody = document.getElementById('schedule');
+  const captureFull = document.getElementById('capture-full');
+  const captureData = document.getElementById('capture-data');
+  const captureTable = document.getElementById('capture-table');
+  const toast = document.getElementById('toastMessage');
+  const interestChartCanvas = document.getElementById('interestChart');
+  const rateChartCanvas = document.getElementById('rateChart');
+  const trendChartCanvas = document.getElementById('trendChart');
+  const structureChartCanvas = document.getElementById('structureChart');
+
+  let interestChart, rateChart, trendChart, structureChart;
+  let currentMethod = 'bj';
+  let currentExportType = 'full';
+
+  const methodSelected = document.getElementById('dropdownSelected');
+  const methodOptions = document.getElementById('dropdownOptions');
+  const methodItems = document.querySelectorAll('#methodDropdown .dropdown-option');
+  methodItems.forEach(opt => {
+    if (opt.dataset.value === 'bj') opt.classList.add('selected');
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      methodItems.forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      methodSelected.innerText = opt.innerText;
+      currentMethod = opt.dataset.value;
+      methodOptions.classList.remove('show');
+      calculate();
+    });
+  });
+  methodSelected.addEventListener('click', (e) => {
+    e.stopPropagation();
+    methodOptions.classList.toggle('show');
+  });
+
+  const exportSelected = document.getElementById('exportTypeSelected');
+  const exportOptions = document.getElementById('exportTypeOptions');
+  const exportItems = document.querySelectorAll('#exportTypeDropdown .dropdown-option');
+  exportItems.forEach(opt => {
+    if (opt.dataset.value === 'full') opt.classList.add('selected');
+    opt.addEventListener('click', (e) => {
+      e.stopPropagation();
+      exportItems.forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      exportSelected.innerText = opt.innerText;
+      currentExportType = opt.dataset.value;
+      exportOptions.classList.remove('show');
+    });
+  });
+  exportSelected.addEventListener('click', (e) => {
+    e.stopPropagation();
+    exportOptions.classList.toggle('show');
+  });
+
+  document.addEventListener('click', () => {
+    methodOptions.classList.remove('show');
+    exportOptions.classList.remove('show');
+  });
+
+  function closeAllDropdowns() {
+    methodOptions.classList.remove('show');
+    exportOptions.classList.remove('show');
+  }
+
+  function format(n) { return Math.round(n).toLocaleString(); }
+
+  function calculate() {
+    const P = parseFloat(principalEl.value) || 0;
+    const n = parseFloat(monthsEl.value) || 1;
+    const rateYear = parseFloat(rateEl.value) / 100 || 0;
+    const r = rateYear / 12;
+
+    let monthlyDisplay = 0, total = 0, interest = 0;
+    let balance = P;
+    let html = '';
+    let interestArr = [], principalArr = [], labels = [];
+
+    if (currentMethod === 'bx') {
+      if (r === 0) monthlyDisplay = P / n;
+      else monthlyDisplay = P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+      for (let i = 1; i <= n; i++) {
+        let interestM = balance * r;
+        let principalM = monthlyDisplay - interestM;
+        balance -= principalM;
+        html += row(i, monthlyDisplay, principalM, interestM, balance);
+        interestArr.push(interestM);
+        principalArr.push(principalM);
+        labels.push(i);
+      }
+      total = monthlyDisplay * n;
+      interest = total - P;
+    }
+    else if (currentMethod === 'bj') {
+      let principalMBase = P / n;
+      total = 0;
+      for (let i = 1; i <= n; i++) {
+        let interestM = balance * r;
+        let monthlyPay = principalMBase + interestM;
+        balance -= principalMBase;
+        html += row(i, monthlyPay, principalMBase, interestM, balance);
+        interestArr.push(interestM);
+        principalArr.push(principalMBase);
+        labels.push(i);
+        total += monthlyPay;
+      }
+      interest = total - P;
+      monthlyDisplay = P / n + P * r;
+    }
+    else if (currentMethod === 'interest') {
+      let interestM = P * r;
+      for (let i = 1; i <= n; i++) {
+        let pay = (i === n) ? P + interestM : interestM;
+        let principalPart = (i === n) ? P : 0;
+        let balanceAfter = (i === n) ? 0 : P;
+        html += row(i, pay, principalPart, interestM, balanceAfter);
+        interestArr.push(interestM);
+        principalArr.push(principalPart);
+        labels.push(i);
+      }
+      total = P + interestM * n;
+      interest = interestM * n;
+      monthlyDisplay = interestM;
+    }
+
+    scheduleTbody.innerHTML = html;
+
+    const yearInterest = P * rateYear;
+    monthlyEl.innerText = format(monthlyDisplay || 0);
+    interestEl.innerText = format(interest);
+    totalEl.innerText = format(total);
+    yearInterestEl.innerText = format(yearInterest);
+
+    // 图表网格样式 - 略微增大字体
+    const darkGrid = {
+      grid: { color: '#2B3855', borderWidth: 1.5 },
+      ticks: { color: '#A6B9DE', font: { size: 12, weight: '500' } } // 增大到12px
+    };
+
+    const chartPadding = { top: 12, bottom: 12, left: 8, right: 8 };
+
+    drawInterestChart(yearInterest, yearInterest/12, yearInterest/360, darkGrid, chartPadding);
+    drawRateChart(rateYear*100, (rateYear/12)*100, (rateYear/360)*100, darkGrid, chartPadding);
+    drawTrendChart(labels, interestArr, principalArr, darkGrid, chartPadding);
+    drawStructureChart(P, interest, chartPadding);
+  }
+
+  function row(i, m, p, i2, b) {
+    return `<tr><td>${i}</td><td>${format(m)}</td><td>${format(p)}</td><td>${format(i2)}</td><td>${format(b)}</td></tr>`;
+  }
+
+  function drawInterestChart(y, m, d, gridStyle, padding) {
+    if (interestChart) interestChart.destroy();
+    interestChart = new Chart(interestChartCanvas, {
+      type: 'bar',
+      data: { labels: ['年', '月', '日'], datasets: [{ label: '利息 (元)', data: [y, m, d], backgroundColor: '#4F7DF3', borderRadius: 6 }] },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { x: gridStyle, y: gridStyle },
+        layout: { padding: padding }
+      }
+    });
+  }
+
+  function drawRateChart(y, m, d, gridStyle, padding) {
+    if (rateChart) rateChart.destroy();
+    rateChart = new Chart(rateChartCanvas, {
+      type: 'bar',
+      data: { labels: ['年%', '月%', '日%'], datasets: [{ label: '利率', data: [y, m, d], backgroundColor: '#F59E0B', borderRadius: 6 }] },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { x: gridStyle, y: gridStyle },
+        layout: { padding: padding }
+      }
+    });
+  }
+
+  function drawTrendChart(labels, iData, pData, gridStyle, padding) {
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart(trendChartCanvas, {
+      type: 'line',
+      data: { labels, datasets: [
+        { label: '利息', data: iData, borderColor: '#F59E0B', borderWidth: 3, pointRadius: 2, tension: 0.1 },
+        { label: '本金', data: pData, borderColor: '#22C55E', borderWidth: 3, pointRadius: 2, tension: 0.1 }
+      ] },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#C7D6FF', font: { size: 12 } } } },
+        scales: { x: gridStyle, y: gridStyle },
+        layout: { padding: padding }
+      }
+    });
+  }
+
+  function drawStructureChart(p, i, padding) {
+    if (structureChart) structureChart.destroy();
+    const total = p + i;
+    const pPer = total ? (p/total*100).toFixed(1) : '0';
+    const iPer = total ? (i/total*100).toFixed(1) : '0';
+    structureChart = new Chart(structureChartCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: [`本金 ${format(p)} (${pPer}%)`, `利息 ${format(i)} (${iPer}%)`],
+        datasets: [{ data: [p, i], backgroundColor: ['#2F4FD6', '#F97316'], borderWidth: 3, borderColor: '#141B2B' }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { labels: { color: '#C7D6FF', font: { size: 12 } } } },
+        cutout: '65%',
+        layout: { padding: padding }
+      }
+    });
+  }
+
+  function getCaptureElement() {
+    if (currentExportType === 'full') return captureFull;
+    if (currentExportType === 'data') return captureData;
+    return captureTable;
+  }
+
+  async function exportImage() {
+    closeAllDropdowns();
+    try {
+      const canvas = await html2canvas(getCaptureElement(), { 
+        scale: 8,
+        backgroundColor: '#0C111D',
+        logging: false,
+        allowTaint: false,
+        useCORS: true,
+        dpi: 300,
+        onclone: (clonedDoc) => {
+          const style = clonedDoc.createElement('style');
+          style.innerHTML = `* { -webkit-font-smoothing: none; text-rendering: geometricPrecision; }`;
+          clonedDoc.head.appendChild(style);
+        }
+      });
+      const link = document.createElement('a');
+      link.download = `TITAN_${currentExportType}_${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch { alert('导出失败'); }
+  }
+
+  async function copyImage() {
+    closeAllDropdowns();
+    try {
+      const canvas = await html2canvas(getCaptureElement(), { 
+        scale: 8,
+        backgroundColor: '#0C111D',
+        logging: false,
+        dpi: 300,
+        onclone: (clonedDoc) => {
+          const style = clonedDoc.createElement('style');
+          style.innerHTML = `* { -webkit-font-smoothing: none; text-rendering: geometricPrecision; }`;
+          clonedDoc.head.appendChild(style);
+        }
+      });
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png', 1.0));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      showToast('✅ 超清图片已复制');
+    } catch { showToast('❌ 复制失败'); }
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+  }
+
+  window.calculate = calculate;
+  window.exportImage = exportImage;
+  window.copyImage = copyImage;
+  calculate();
+
+  document.querySelectorAll('input[type=number]').forEach(input => input.addEventListener('change', calculate));
+})();
+</script>
+</body>
+</html>
